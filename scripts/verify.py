@@ -26,7 +26,7 @@ Drift (katalog starszy w inny sposob, rowne wersje rozniace sie trescia,
 katalog nowszy niz Pages) pozostaje twardym FAIL.
 
 Uzycie:
-  python3 scripts/verify.py [--plugin all|imperium-cal|ishtar-cal|truwer]
+  python3 scripts/verify.py [--plugin all|imperium-cal|ishtar-cal|truwer|arkmail|arkbieg]
 """
 
 import argparse
@@ -61,6 +61,14 @@ ARKMAIL_ZIP_TEMPLATE = (
 )
 ARKMAIL_BUNDLE = "https://isithunzi000.github.io/arkadia-dargoth-arkmail/arkmail.js"
 
+# ArkBieg jak ArkMail: osobne repo, osobne Pages, zip jako asset Release.
+ARKBIEG_PAGES_INDEX = "https://isithunzi000.github.io/arkadia-dargoth-arkbieg/index.json"
+ARKBIEG_ZIP_TEMPLATE = (
+    "https://github.com/Isithunzi000/arkadia-dargoth-arkbieg"
+    "/releases/download/v{version}/{zip}"
+)
+ARKBIEG_BUNDLE = "https://isithunzi000.github.io/arkadia-dargoth-arkbieg/arkbieg.js"
+
 # repositoryId przypiete przy pierwszej publikacji OIDC (anti-rename/anti-squat)
 EXPECTED_REPO_ID = "1360323352"
 # klient Dargoth laduje bundle cross-origin z tej domeny
@@ -73,14 +81,17 @@ PLUGINS = (
     ("treningi", "treningi"),
     ("truwer", "truwer"),
     ("arkmail", "arkmail"),
+    ("arkbieg", "arkbieg"),
 )
 
 # Zrodla per plugin (domyslnie glowne Pages / releases repo plugins).
 INDEX_URLS = {
     "arkmail": ARKMAIL_PAGES_INDEX,
+    "arkbieg": ARKBIEG_PAGES_INDEX,
 }
 BUNDLE_URLS = {
     "arkmail": ARKMAIL_BUNDLE,
+    "arkbieg": ARKBIEG_BUNDLE,
 }
 
 
@@ -89,9 +100,11 @@ def index_url_for(slug):
 
 
 def zip_url(name, zip_name, version):
-    """Publiczny URL zipa wydania; arkmail z assetow GitHub Release."""
+    """Publiczny URL zipa wydania; arkmail i arkbieg z assetow GitHub Release."""
     if name == "arkmail":
         return ARKMAIL_ZIP_TEMPLATE.format(version=version, zip=zip_name)
+    if name == "arkbieg":
+        return ARKBIEG_ZIP_TEMPLATE.format(version=version, zip=zip_name)
     return RAW_ZIP_TEMPLATE.format(zip=zip_name)
 
 

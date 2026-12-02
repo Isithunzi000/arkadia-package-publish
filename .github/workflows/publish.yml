@@ -19,6 +19,7 @@ on:
           - treningi
           - truwer
           - arkmail
+          - arkbieg
       publish:
         description: "false = tylko raport (dry-run), true = publikuj"
         required: true

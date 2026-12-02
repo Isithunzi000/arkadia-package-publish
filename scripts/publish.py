@@ -9,7 +9,7 @@ Prawdziwa publikacja mozliwa jest tylko w GitHub Actions (token OIDC);
 lokalnie skrypt dziala zawsze w trybie dry-run.
 
 Uzycie:
-  python3 scripts/publish.py [--plugin all|imperium-cal|ishtar-cal|treningi|truwer|arkmail]
+  python3 scripts/publish.py [--plugin all|imperium-cal|ishtar-cal|treningi|truwer|arkmail|arkbieg]
                              [--publish] [--changelog "tekst"]
 """
 
@@ -40,6 +40,13 @@ ARKMAIL_ZIP_TEMPLATE = (
     "/releases/download/v{version}/{zip}"
 )
 
+# ArkBieg jak ArkMail: osobne repo, osobne Pages, zip jako asset Release.
+ARKBIEG_PAGES_INDEX = "https://isithunzi000.github.io/arkadia-dargoth-arkbieg/index.json"
+ARKBIEG_ZIP_TEMPLATE = (
+    "https://github.com/Isithunzi000/arkadia-dargoth-arkbieg"
+    "/releases/download/v{version}/{zip}"
+)
+
 # (nazwa w index.json, slug w katalogu) - kolejnosc determinuje kolejnosc publikacji
 PLUGINS = (
     ("imperium_cal", "imperium-cal"),
@@ -47,11 +54,13 @@ PLUGINS = (
     ("treningi", "treningi"),
     ("truwer", "truwer"),
     ("arkmail", "arkmail"),
+    ("arkbieg", "arkbieg"),
 )
 
 # Zrodlo "co wydane" per slug (domyslnie glowny index Pages).
 INDEX_URLS = {
     "arkmail": ARKMAIL_PAGES_INDEX,
+    "arkbieg": ARKBIEG_PAGES_INDEX,
 }
 
 VERSION_RX = re.compile(r"^\d+\.\d+\.\d+$")
@@ -100,9 +109,11 @@ def index_url_for(slug):
 
 
 def zip_url(name, zip_name, version):
-    """Publiczny URL zipa wydania; arkmail z assetow GitHub Release."""
+    """Publiczny URL zipa wydania; arkmail i arkbieg z assetow GitHub Release."""
     if name == "arkmail":
         return ARKMAIL_ZIP_TEMPLATE.format(version=version, zip=zip_name)
+    if name == "arkbieg":
+        return ARKBIEG_ZIP_TEMPLATE.format(version=version, zip=zip_name)
     return RAW_ZIP_TEMPLATE.format(zip=zip_name)
 
 

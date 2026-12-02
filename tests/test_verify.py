@@ -493,6 +493,71 @@ class TestArkmailVerify(unittest.TestCase):
         self.assertIn("[OK] naglowki", out)
         self.assertEqual(f.posts, [], "verify nie wysyla zadnych POST-ow")
         urls = [u for u, _ in f.gets]
-        self.assertIn(V.ARKMAIL_PAGES_INDEX, urls)
+# ---------------------------------------------------------------------------
+# Plugin arkbieg (6. plugin; osobne repo i Pages, zip z release assetow)
+# ---------------------------------------------------------------------------
+
+ARKBIEG_TS = 'const PLUGIN_VERSION = "1.0.21";\nexport async function init() {}\n'
+ARKBIEG_PJ = json.dumps({"name": "arkbieg", "entryPoint": "index.ts", "version": "1.0.21",
+                         "metadata": {"name": "ArkBieg", "version": "1.0.21",
+                                      "author": "Isithunzi000", "description": "d"}})
+OUR_ZIP_ARKBIEG = make_zip({"arkbieg/index.ts": ARKBIEG_TS, "arkbieg/plugin.json": ARKBIEG_PJ})
+BASE_BUNDLE_ARKBIEG = make_bundle(alias=r"^\/arkbieg$", popup="arkbieg|ArkBieg",
+                                  menu="ArkBieg", name="ArkBieg", version="1.0.21")
+ARKBIEG_DETAIL = {
+    "plugin": {"slug": "arkbieg", "latestVersion": "1.0.21", "trustedPublisher": True},
+    "versions": [{"version": "1.0.21",
+                  "sha256": hashlib.sha256(BASE_BUNDLE_ARKBIEG.encode("utf-8")).hexdigest(),
+                  "yanked": False,
+                  "hasSources": True, "provenance": {"repositoryId": V.EXPECTED_REPO_ID}}],
+    "install": {"packageUrl": V.REGISTRY + "/r/arkbieg/1.0.21/package.zip"},
+}
+
+
+def make_arkbieg_flow_fetcher():
+    """Pelna trasa audytu arkbieg: jego Pages index, release asset, bundle z jego Pages."""
+    f = FakeFetcher()
+    f.add(V.ARKBIEG_PAGES_INDEX, json.dumps({"plugins": [
+        {"name": "arkbieg", "zip": "arkbieg_1_0_21.zip", "file": "arkbieg.js"}]}))
+    f.add(V.REGISTRY + "/api/v1/plugins/arkbieg", json.dumps(ARKBIEG_DETAIL))
+    f.add(V.zip_url("arkbieg", "arkbieg_1_0_21.zip", "1.0.21"), OUR_ZIP_ARKBIEG)
+    f.add(ARKBIEG_DETAIL["install"]["packageUrl"], OUR_ZIP_ARKBIEG, ZIP_HEADERS)
+    f.add(V.REGISTRY + "/r/arkbieg/1.0.21/plugin.js", BASE_BUNDLE_ARKBIEG, JS_HEADERS)
+    f.add(V.bundle_url("arkbieg"), BASE_BUNDLE_ARKBIEG, JS_HEADERS)
+    f.add(V.REGISTRY + "/r/arkbieg/latest/plugin.js", BASE_BUNDLE_ARKBIEG, JS_HEADERS)
+    return f
+
+
+@need_node
+class TestArkbiegVerify(unittest.TestCase):
+    def test_arkbieg_in_verify_plugins_list(self):
+        self.assertIn(("arkbieg", "arkbieg"), V.PLUGINS)
+
+    def test_arkbieg_zip_url_uses_release_asset(self):
+        self.assertEqual(
+            V.zip_url("arkbieg", "arkbieg_1_0_21.zip", "1.0.21"),
+            "https://github.com/Isithunzi000/arkadia-dargoth-arkbieg"
+            "/releases/download/v1.0.21/arkbieg_1_0_21.zip")
+
+    def test_arkbieg_bundle_url_uses_own_pages(self):
+        self.assertEqual(
+            V.bundle_url("arkbieg"),
+            "https://isithunzi000.github.io/arkadia-dargoth-arkbieg/arkbieg.js")
+
+    def test_arkbieg_index_url_uses_own_pages(self):
+        self.assertEqual(V.index_url_for("arkbieg"), V.ARKBIEG_PAGES_INDEX)
+
+    def test_arkbieg_flow_all_pass_readonly(self):
+        f = make_arkbieg_flow_fetcher()
+        rc, out, _ = run_verify(["--plugin", "arkbieg"], f)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("[OK] api", out)
+        self.assertIn("[OK] package", out)
+        self.assertIn("[OK] bundle", out)
+        self.assertIn("[OK] latest", out)
+        self.assertIn("[OK] naglowki", out)
+        self.assertEqual(f.posts, [], "verify nie wysyla zadnych POST-ow")
+        urls = [u for u, _ in f.gets]
+        self.assertIn(V.ARKBIEG_PAGES_INDEX, urls)
         self.assertNotIn(V.PAGES_INDEX, urls,
-                         "przy wyborze samego arkmail glowny index jest zbedny")
+                         "przy wyborze samego arkbieg glowny index jest zbedny")

@@ -70,8 +70,7 @@ jobs:
             --artifacts-dir /tmp/artifacts \
             --api-key "$AMO_JWT_ISSUER" \
             --api-secret "$AMO_JWT_SECRET" \
-            --channel unlisted \
-            --id "$GECKO_ID"
+            --channel unlisted
           cp /tmp/artifacts/*.xpi signed.xpi
           ls -la signed.xpi
         env:

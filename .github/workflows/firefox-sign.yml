@@ -55,6 +55,13 @@ jobs:
         with:
           node-version: "24"
 
+      - name: Skrypty podpisu z repo workflow (recovery przez AMO API)
+        if: steps.reuse.outputs.found != 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: Isithunzi000/arkadia-package-publish
+          path: .sign-scripts
+
       - name: Podpis AMO (web-ext sign, kanal self-hosted/unlisted)
         if: steps.reuse.outputs.found != 'true'
         run: |
@@ -82,17 +89,25 @@ jobs:
               break
             fi
             if grep -qi "already exists" /tmp/webext.log; then
-              echo "BLAD: wersja juz istnieje na AMO — ponawianie bez sensu"
-              exit 1
+              # Wersja juz na AMO (np. wczesniejszy przebieg urwal sie po
+              # zatwierdzeniu). Odzyskujemy podpisany XPI przez API v5 —
+              # jedyna mozliwosc, bo web-ext nie pobiera istniejacych wersji.
+              echo "Wersja juz istnieje na AMO — odzyskujemy podpisany XPI przez API"
+              GECKO_ID="$GECKO_ID" VERSION="${{ inputs.version }}" \
+              AMO_JWT_ISSUER="$AMO_JWT_ISSUER" AMO_JWT_SECRET="$AMO_JWT_SECRET" \
+                python3 .sign-scripts/scripts/amo_recover.py
+              break
             fi
             echo "Przejsciowy blad podpisu — odczekuje $((attempt * 30))s"
             sleep $((attempt * 30))
           done
-          if [ "$SIGN_OK" != "1" ]; then
-            echo "BLAD: podpis AMO nie powiodl sie po 3 probach"
+          if [ "$SIGN_OK" = "1" ]; then
+            cp /tmp/artifacts/*.xpi signed.xpi
+          fi
+          if [ ! -f signed.xpi ]; then
+            echo "BLAD: brak signed.xpi po wszystkich probach"
             exit 1
           fi
-          cp /tmp/artifacts/*.xpi signed.xpi
           ls -la signed.xpi
         env:
           AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}

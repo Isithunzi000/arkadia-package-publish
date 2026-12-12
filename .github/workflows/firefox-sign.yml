@@ -42,7 +42,7 @@ jobs:
         id: reuse
         run: |
           URL="${{ inputs.pages_base }}/${{ inputs.pkg }}_${{ steps.ver.outputs.us }}.xpi"
-          if curl -sfL --max-time 60 -o signed.xpi "$URL"; then
+          if curl -sfL --retry 3 --retry-all-errors --max-time 60 -o signed.xpi "$URL"; then
             echo "found=true" >> "$GITHUB_OUTPUT"
             echo "Ponowne uzycie podpisanego XPI z Pages: $URL"
           else
@@ -65,12 +65,33 @@ jobs:
             | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).browser_specific_settings.gecko.id))")
           test -n "$GECKO_ID" || { echo "BLAD: brak gecko.id w manifest.json"; exit 1; }
           mkdir -p /tmp/ext && unzip -q "$ZIP" -d /tmp/ext
-          npx --yes web-ext@latest sign \
-            --source-dir "/tmp/ext/${{ inputs.pkg }}" \
-            --artifacts-dir /tmp/artifacts \
-            --api-key "$AMO_JWT_ISSUER" \
-            --api-secret "$AMO_JWT_SECRET" \
-            --channel unlisted
+          # Retry: AMO bywa przejsciowo niedostepne (padniecie pollingu
+          # "fetch failed" po udanej walidacji). Duplikat wersji = blad
+          # definitywny — fail fast, bez retry.
+          SIGN_OK=0
+          for attempt in 1 2 3; do
+            echo "Proba podpisu $attempt/3"
+            rm -rf /tmp/artifacts && mkdir -p /tmp/artifacts
+            if npx --yes web-ext@latest sign \
+              --source-dir "/tmp/ext/${{ inputs.pkg }}" \
+              --artifacts-dir /tmp/artifacts \
+              --api-key "$AMO_JWT_ISSUER" \
+              --api-secret "$AMO_JWT_SECRET" \
+              --channel unlisted 2>&1 | tee /tmp/webext.log; then
+              SIGN_OK=1
+              break
+            fi
+            if grep -qi "already exists" /tmp/webext.log; then
+              echo "BLAD: wersja juz istnieje na AMO — ponawianie bez sensu"
+              exit 1
+            fi
+            echo "Przejsciowy blad podpisu — odczekuje $((attempt * 30))s"
+            sleep $((attempt * 30))
+          done
+          if [ "$SIGN_OK" != "1" ]; then
+            echo "BLAD: podpis AMO nie powiodl sie po 3 probach"
+            exit 1
+          fi
           cp /tmp/artifacts/*.xpi signed.xpi
           ls -la signed.xpi
         env:

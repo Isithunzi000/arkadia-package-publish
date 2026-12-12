@@ -1,0 +1,85 @@
+# Wspolny workflow podpisywania rozszerzen Firefox (MV3, self-hosted AMO).
+# Wywolywany przez repo pluginow przez workflow_call. Idempotentny: gdy
+# podpisany XPI danej wersji juz lezy na Pages, jest pobierany ponownie
+# zamiast podpisywania (AMO odrzuca duplikat wersji).
+#
+# Wejscie: releases/<pkg>_<X_Y_Z>.zip w repo wywolujacym (checkout domyslnie
+# pobiera repo wywolujace). Wyjscie: artefakt "signed-xpi" z podpisanym XPI.
+name: Firefox sign
+
+on:
+  workflow_call:
+    inputs:
+      pkg:
+        required: true
+        type: string
+      version:
+        required: true
+        type: string
+      pages-base:
+        required: true
+        type: string
+    secrets:
+      AMO_JWT_ISSUER:
+        required: true
+      AMO_JWT_SECRET:
+        required: true
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Wersja XPI (kropki -> podkreslenia, zgodnie z nazewnictwem zipow)
+        id: ver
+        run: echo "us=${VERSION//./_}" >> "$GITHUB_OUTPUT"
+        env:
+          VERSION: ${{ inputs.version }}
+
+      - name: Reuse podpisanego XPI z Pages (idempotencja)
+        id: reuse
+        run: |
+          URL="${{ inputs.pages-base }}/${{ inputs.pkg }}_${{ steps.ver.outputs.us }}.xpi"
+          if curl -sfL --max-time 60 -o signed.xpi "$URL"; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            echo "Ponowne uzycie podpisanego XPI z Pages: $URL"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "Brak XPI na Pages — wymagany podpis AMO"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.reuse.outputs.found != 'true'
+        with:
+          node-version: "24"
+
+      - name: Podpis AMO (web-ext sign, kanal self-hosted/unlisted)
+        if: steps.reuse.outputs.found != 'true'
+        run: |
+          set -euo pipefail
+          ZIP="releases/${{ inputs.pkg }}_${{ steps.ver.outputs.us }}.zip"
+          test -f "$ZIP" || { echo "BLAD: brak $ZIP"; exit 1; }
+          GECKO_ID=$(unzip -p "$ZIP" "${{ inputs.pkg }}/manifest.json" \
+            | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).browser_specific_settings.gecko.id))")
+          test -n "$GECKO_ID" || { echo "BLAD: brak gecko.id w manifest.json"; exit 1; }
+          mkdir -p /tmp/ext && unzip -q "$ZIP" -d /tmp/ext
+          npx --yes web-ext@latest sign \
+            --source-dir "/tmp/ext/${{ inputs.pkg }}" \
+            --artifacts-dir /tmp/artifacts \
+            --api-key "$AMO_JWT_ISSUER" \
+            --api-secret "$AMO_JWT_SECRET" \
+            --channel unlisted \
+            --id "$GECKO_ID"
+          cp /tmp/artifacts/*.xpi signed.xpi
+          ls -la signed.xpi
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-xpi
+          path: signed.xpi
+          if-no-files-found: error

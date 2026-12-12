@@ -16,7 +16,7 @@ on:
       version:
         required: true
         type: string
-      pages-base:
+      pages_base:
         required: true
         type: string
     secrets:
@@ -41,7 +41,7 @@ jobs:
       - name: Reuse podpisanego XPI z Pages (idempotencja)
         id: reuse
         run: |
-          URL="${{ inputs.pages-base }}/${{ inputs.pkg }}_${{ steps.ver.outputs.us }}.xpi"
+          URL="${{ inputs.pages_base }}/${{ inputs.pkg }}_${{ steps.ver.outputs.us }}.xpi"
           if curl -sfL --max-time 60 -o signed.xpi "$URL"; then
             echo "found=true" >> "$GITHUB_OUTPUT"
             echo "Ponowne uzycie podpisanego XPI z Pages: $URL"

@@ -566,20 +566,20 @@ class TestArkbiegVerify(unittest.TestCase):
 # Plugin arkszept (7. plugin; osobne repo i Pages, zip w releases wlasnego repo)
 # ---------------------------------------------------------------------------
 
-ARKSZEPT_TS = 'const PLUGIN_VERSION = "4.2.4";\nexport async function init() {}\n'
-ARKSZEPT_PJ = json.dumps({"name": "arkszept", "entryPoint": "index.ts", "version": "4.2.4",
-                          "metadata": {"name": "ArkSzept", "version": "4.2.4",
+ARKSZEPT_TS = 'const PLUGIN_VERSION = "4.2.5";\nexport async function init() {}\n'
+ARKSZEPT_PJ = json.dumps({"name": "arkszept", "entryPoint": "index.ts", "version": "4.2.5",
+                          "metadata": {"name": "ArkSzept", "version": "4.2.5",
                                        "author": "Isithunzi000", "description": "d"}})
 OUR_ZIP_ARKSZEPT = make_zip({"arkszept/index.ts": ARKSZEPT_TS, "arkszept/plugin.json": ARKSZEPT_PJ})
 BASE_BUNDLE_ARKSZEPT = make_bundle(alias=r"^\/arkszept$", popup="arkszept|ArkSzept",
-                                   menu="ArkSzept", name="ArkSzept", version="4.2.4")
+                                   menu="ArkSzept", name="ArkSzept", version="4.2.5")
 ARKSZEPT_DETAIL = {
-    "plugin": {"slug": "arkszept", "latestVersion": "4.2.4", "trustedPublisher": True},
-    "versions": [{"version": "4.2.4",
+    "plugin": {"slug": "arkszept", "latestVersion": "4.2.5", "trustedPublisher": True},
+    "versions": [{"version": "4.2.5",
                   "sha256": hashlib.sha256(BASE_BUNDLE_ARKSZEPT.encode("utf-8")).hexdigest(),
                   "yanked": False,
                   "hasSources": True, "provenance": {"repositoryId": V.EXPECTED_REPO_ID}}],
-    "install": {"packageUrl": V.REGISTRY + "/r/arkszept/4.2.4/package.zip"},
+    "install": {"packageUrl": V.REGISTRY + "/r/arkszept/4.2.5/package.zip"},
 }
 
 
@@ -587,11 +587,11 @@ def make_arkszept_flow_fetcher():
     """Pelna trasa audytu arkszept: jego Pages index, zip z releases repo, bundle z jego Pages."""
     f = FakeFetcher()
     f.add(V.ARKSZEPT_PAGES_INDEX, json.dumps({"plugins": [
-        {"name": "arkszept", "zip": "arkszept_4_2_4.zip", "file": "arkszept.js"}]}))
+        {"name": "arkszept", "zip": "arkszept_4_2_5.zip", "file": "arkszept.js"}]}))
     f.add(V.REGISTRY + "/api/v1/plugins/arkszept", json.dumps(ARKSZEPT_DETAIL))
-    f.add(V.zip_url("arkszept", "arkszept_4_2_4.zip", "4.2.4"), OUR_ZIP_ARKSZEPT)
+    f.add(V.zip_url("arkszept", "arkszept_4_2_5.zip", "4.2.5"), OUR_ZIP_ARKSZEPT)
     f.add(ARKSZEPT_DETAIL["install"]["packageUrl"], OUR_ZIP_ARKSZEPT, ZIP_HEADERS)
-    f.add(V.REGISTRY + "/r/arkszept/4.2.4/plugin.js", BASE_BUNDLE_ARKSZEPT, JS_HEADERS)
+    f.add(V.REGISTRY + "/r/arkszept/4.2.5/plugin.js", BASE_BUNDLE_ARKSZEPT, JS_HEADERS)
     f.add(V.bundle_url("arkszept"), BASE_BUNDLE_ARKSZEPT, JS_HEADERS)
     f.add(V.REGISTRY + "/r/arkszept/latest/plugin.js", BASE_BUNDLE_ARKSZEPT, JS_HEADERS)
     return f
@@ -604,9 +604,9 @@ class TestArkszeptVerify(unittest.TestCase):
 
     def test_arkszept_zip_url_uses_raw_from_own_repo(self):
         self.assertEqual(
-            V.zip_url("arkszept", "arkszept_4_2_4.zip", "4.2.4"),
+            V.zip_url("arkszept", "arkszept_4_2_5.zip", "4.2.5"),
             "https://raw.githubusercontent.com/Isithunzi000/arkadia-dargoth-arkszept"
-            "/main/releases/arkszept_4_2_4.zip")
+            "/main/releases/arkszept_4_2_5.zip")
 
     def test_arkszept_bundle_url_uses_own_pages(self):
         self.assertEqual(

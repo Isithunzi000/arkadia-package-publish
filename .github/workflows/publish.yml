@@ -20,6 +20,7 @@ on:
           - truwer
           - arkmail
           - arkbieg
+          - arkszept
       publish:
         description: "false = tylko raport (dry-run), true = publikuj"
         required: true

@@ -352,6 +352,63 @@ class TestFlow(unittest.TestCase):
         self.assertIn("[FAIL] bundle", out)
 
 
+
+
+# ---------------------------------------------------------------------------
+# Plugin arksylab (8. plugin; osobne repo i Pages, zip jako asset Release)
+# ---------------------------------------------------------------------------
+
+ARKSYLAB_TS = 'const PLUGIN_VERSION = "1.0.4";\nexport async function init(api) {}\n'
+ARKSYLAB_PJ = json.dumps({"name": "ArkSylab", "entryPoint": "index.ts", "version": "1.0.4",
+                          "metadata": {"name": "ArkSylab", "version": "1.0.4",
+                                       "author": "Isithunzi000", "description": "d"}})
+OUR_ZIP_ARKSYLAB = make_zip({"index.ts": ARKSYLAB_TS, "plugin.json": ARKSYLAB_PJ})
+BASE_BUNDLE_ARKSYLAB = make_bundle(alias=r"^\/arksylab$", popup="kolory|ArkSylab", menu="Kolory mowy",
+                                   name="ArkSylab", version="1.0.4")
+ARKSYLAB_DETAIL = {
+    "plugin": {"slug": "arksylab", "latestVersion": "1.0.4", "trustedPublisher": True},
+    "versions": [{"version": "1.0.4",
+                  "sha256": hashlib.sha256(BASE_BUNDLE_ARKSYLAB.encode("utf-8")).hexdigest(),
+                  "yanked": False,
+                  "hasSources": True, "provenance": {"repositoryId": V.EXPECTED_REPO_ID}}],
+    "install": {"packageUrl": V.REGISTRY + "/r/arksylab/1.0.4/package.zip"},
+}
+
+
+def make_arksylab_flow_fetcher():
+    f = FakeFetcher()
+    f.add(V.ARKSYLAB_PAGES_INDEX, json.dumps({"plugins": [
+        {"name": "arksylab", "zip": "arksylab_1_0_4.zip", "file": "arksylab.js"}]}))
+    f.add(V.REGISTRY + "/api/v1/plugins/arksylab", json.dumps(ARKSYLAB_DETAIL))
+    f.add(V.zip_url("arksylab", "arksylab_1_0_4.zip", "1.0.4"), OUR_ZIP_ARKSYLAB)
+    f.add(ARKSYLAB_DETAIL["install"]["packageUrl"], OUR_ZIP_ARKSYLAB, ZIP_HEADERS)
+    f.add(V.REGISTRY + "/r/arksylab/1.0.4/plugin.js", BASE_BUNDLE_ARKSYLAB, JS_HEADERS)
+    f.add(V.bundle_url("arksylab"), BASE_BUNDLE_ARKSYLAB, JS_HEADERS)
+    f.add(V.REGISTRY + "/r/arksylab/latest/plugin.js", BASE_BUNDLE_ARKSYLAB, JS_HEADERS)
+    return f
+
+
+@need_node
+class TestArksylabVerify(unittest.TestCase):
+    def test_arksylab_urls(self):
+        self.assertEqual(
+            V.zip_url("arksylab", "arksylab_1_0_4.zip", "1.0.4"),
+            "https://github.com/Isithunzi000/arkadia-dargoth-arksylab"
+            "/releases/download/v1.0.4/arksylab_1_0_4.zip")
+        self.assertEqual(
+            V.bundle_url("arksylab"),
+            "https://isithunzi000.github.io/arkadia-dargoth-arksylab/arksylab.js")
+        self.assertEqual(V.index_url_for("arksylab"), V.ARKSYLAB_PAGES_INDEX)
+
+    def test_arksylab_flow_all_pass_readonly(self):
+        f = make_arksylab_flow_fetcher()
+        rc, out, _ = run_verify(["--plugin", "arksylab"], f)
+        self.assertEqual(rc, 0, out)
+        for step in ("api", "package", "bundle", "latest", "naglowki"):
+            self.assertIn(f"[OK] {step}", out)
+        self.assertEqual(f.posts, [], "verify nie wysyla zadnych POST-ow")
+
+
 if __name__ == "__main__":
     unittest.main()
 

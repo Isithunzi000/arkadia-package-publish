@@ -21,6 +21,7 @@ on:
           - arkmail
           - arkbieg
           - arkszept
+          - arksylab
       publish:
         description: "false = tylko raport (dry-run), true = publikuj"
         required: true

@@ -9,7 +9,7 @@ Prawdziwa publikacja mozliwa jest tylko w GitHub Actions (token OIDC);
 lokalnie skrypt dziala zawsze w trybie dry-run.
 
 Uzycie:
-  python3 scripts/publish.py [--plugin all|imperium-cal|ishtar-cal|treningi|truwer|arkmail|arkbieg|arkszept]
+  python3 scripts/publish.py [--plugin all|imperium-cal|ishtar-cal|treningi|truwer|arkmail|arkbieg|arkszept|arksylab]
                              [--publish] [--changelog "tekst"]
 """
 
@@ -54,6 +54,13 @@ ARKSZEPT_RAW_ZIP_TEMPLATE = (
     "https://raw.githubusercontent.com/Isithunzi000/arkadia-dargoth-arkszept/main/releases/{zip}"
 )
 
+# ArkSylab jak ArkMail/ArkBieg: osobne repo i osobne Pages, zip jako asset Release.
+ARKSYLAB_PAGES_INDEX = "https://isithunzi000.github.io/arkadia-dargoth-arksylab/index.json"
+ARKSYLAB_ZIP_TEMPLATE = (
+    "https://github.com/Isithunzi000/arkadia-dargoth-arksylab"
+    "/releases/download/v{version}/{zip}"
+)
+
 # (nazwa w index.json, slug w katalogu) - kolejnosc determinuje kolejnosc publikacji
 PLUGINS = (
     ("imperium_cal", "imperium-cal"),
@@ -63,6 +70,7 @@ PLUGINS = (
     ("arkmail", "arkmail"),
     ("arkbieg", "arkbieg"),
     ("arkszept", "arkszept"),
+    ("arksylab", "arksylab"),
 )
 
 # Zrodlo "co wydane" per slug (domyslnie glowny index Pages).
@@ -70,6 +78,7 @@ INDEX_URLS = {
     "arkmail": ARKMAIL_PAGES_INDEX,
     "arkbieg": ARKBIEG_PAGES_INDEX,
     "arkszept": ARKSZEPT_PAGES_INDEX,
+    "arksylab": ARKSYLAB_PAGES_INDEX,
 }
 
 VERSION_RX = re.compile(r"^\d+\.\d+\.\d+$")
@@ -125,6 +134,8 @@ def zip_url(name, zip_name, version):
         return ARKBIEG_ZIP_TEMPLATE.format(version=version, zip=zip_name)
     if name == "arkszept":
         return ARKSZEPT_RAW_ZIP_TEMPLATE.format(zip=zip_name)
+    if name == "arksylab":
+        return ARKSYLAB_ZIP_TEMPLATE.format(version=version, zip=zip_name)
     return RAW_ZIP_TEMPLATE.format(zip=zip_name)
 
 

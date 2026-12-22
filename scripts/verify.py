@@ -26,7 +26,7 @@ Drift (katalog starszy w inny sposob, rowne wersje rozniace sie trescia,
 katalog nowszy niz Pages) pozostaje twardym FAIL.
 
 Uzycie:
-  python3 scripts/verify.py [--plugin all|imperium-cal|ishtar-cal|truwer|arkmail|arkbieg|arkszept]
+  python3 scripts/verify.py [--plugin all|imperium-cal|ishtar-cal|truwer|arkmail|arkbieg|arkszept|arksylab]
 """
 
 import argparse
@@ -77,6 +77,14 @@ ARKSZEPT_RAW_ZIP_TEMPLATE = (
 )
 ARKSZEPT_BUNDLE = "https://isithunzi000.github.io/arkadia-dargoth-arkszept/arkszept.js"
 
+# ArkSylab jak ArkBieg: osobne repo i osobne Pages, zip jako asset Release.
+ARKSYLAB_PAGES_INDEX = "https://isithunzi000.github.io/arkadia-dargoth-arksylab/index.json"
+ARKSYLAB_ZIP_TEMPLATE = (
+    "https://github.com/Isithunzi000/arkadia-dargoth-arksylab"
+    "/releases/download/v{version}/{zip}"
+)
+ARKSYLAB_BUNDLE = "https://isithunzi000.github.io/arkadia-dargoth-arksylab/arksylab.js"
+
 # repositoryId przypiete przy pierwszej publikacji OIDC (anti-rename/anti-squat)
 EXPECTED_REPO_ID = "1360323352"
 # klient Dargoth laduje bundle cross-origin z tej domeny
@@ -91,6 +99,7 @@ PLUGINS = (
     ("arkmail", "arkmail"),
     ("arkbieg", "arkbieg"),
     ("arkszept", "arkszept"),
+    ("arksylab", "arksylab"),
 )
 
 # Zrodla per plugin (domyslnie glowne Pages / releases repo plugins).
@@ -98,11 +107,13 @@ INDEX_URLS = {
     "arkmail": ARKMAIL_PAGES_INDEX,
     "arkbieg": ARKBIEG_PAGES_INDEX,
     "arkszept": ARKSZEPT_PAGES_INDEX,
+    "arksylab": ARKSYLAB_PAGES_INDEX,
 }
 BUNDLE_URLS = {
     "arkmail": ARKMAIL_BUNDLE,
     "arkbieg": ARKBIEG_BUNDLE,
     "arkszept": ARKSZEPT_BUNDLE,
+    "arksylab": ARKSYLAB_BUNDLE,
 }
 
 
@@ -118,6 +129,8 @@ def zip_url(name, zip_name, version):
         return ARKBIEG_ZIP_TEMPLATE.format(version=version, zip=zip_name)
     if name == "arkszept":
         return ARKSZEPT_RAW_ZIP_TEMPLATE.format(zip=zip_name)
+    if name == "arksylab":
+        return ARKSYLAB_ZIP_TEMPLATE.format(version=version, zip=zip_name)
     return RAW_ZIP_TEMPLATE.format(zip=zip_name)
 
 

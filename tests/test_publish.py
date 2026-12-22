@@ -53,12 +53,19 @@ def arkszept_index_doc(arkszept_ver="4.6.0"):
         {"name": "arkszept", "zip": z, "file": "arkszept.js", "kb": "5747.6"}]}
 
 
+def arksylab_index_doc(arksylab_ver="1.0.4"):
+    z = f"arksylab_{arksylab_ver.replace('.', '_')}.zip"
+    return {"built": "2026-12-22T00:00:00.000Z", "plugins": [
+        {"name": "arksylab", "zip": z, "file": "arksylab.js", "kb": "104.9"}]}
+
+
 def merged_index_doc(**kw):
     """Scalony index, jaki run() przekazuje build_plan: glowny + arkmail + arkbieg + arkszept."""
     doc = index_doc(**kw)
     doc["plugins"] = (doc["plugins"] + arkmail_index_doc()["plugins"]
                       + arkbieg_index_doc()["plugins"]
-                      + arkszept_index_doc()["plugins"])
+                      + arkszept_index_doc()["plugins"]
+                      + arksylab_index_doc()["plugins"])
     return doc
 
 
@@ -107,7 +114,7 @@ class FakeFetcher:
         return b'{"ok": true}'
 
 
-LIST_URL_ALL = P.REGISTRY + "/api/v1/plugins?slugs=imperium-cal,ishtar-cal,treningi,truwer,arkmail,arkbieg,arkszept"
+LIST_URL_ALL = P.REGISTRY + "/api/v1/plugins?slugs=imperium-cal,ishtar-cal,treningi,truwer,arkmail,arkbieg,arkszept,arksylab"
 OIDC_ENV = {
     "ACTIONS_ID_TOKEN_REQUEST_URL": "http://oidc.local/token?run=1",
     "ACTIONS_ID_TOKEN_REQUEST_TOKEN": "req-tok",
@@ -122,6 +129,7 @@ def make_flow_fetcher(registry_slugs):
     f.add(P.ARKMAIL_PAGES_INDEX, json.dumps(arkmail_index_doc()))
     f.add(P.ARKBIEG_PAGES_INDEX, json.dumps(arkbieg_index_doc()))
     f.add(P.ARKSZEPT_PAGES_INDEX, json.dumps(arkszept_index_doc()))
+    f.add(P.ARKSYLAB_PAGES_INDEX, json.dumps(arksylab_index_doc()))
     f.add(LIST_URL_ALL, json.dumps(registry_doc(registry_slugs)))
     return f
 
@@ -164,19 +172,19 @@ class TestPlan(unittest.TestCase):
     def test_nothing_new_all_skip(self):
         plan = P.build_plan(merged_index_doc(), registry_doc({
             "imperium-cal": "1.8.23", "ishtar-cal": "1.8.22",
-            "treningi": "1.6.7", "truwer": "1.0.5", "arkmail": "1.12.2", "arkbieg": "1.0.21", "arkszept": "4.6.0"}))
-        self.assertEqual(len(plan), 7)
+            "treningi": "1.6.7", "truwer": "1.0.5", "arkmail": "1.12.2", "arkbieg": "1.0.21", "arkszept": "4.6.0", "arksylab": "1.0.4"}))
+        self.assertEqual(len(plan), 8)
         self.assertTrue(all(p.action == "skip" for p in plan))
 
     def test_one_new_version_only_that_publishes(self):
         plan = P.build_plan(merged_index_doc(), registry_doc({
             "imperium-cal": "1.8.23", "ishtar-cal": "1.8.22",
-            "treningi": "1.6.7", "truwer": "1.0.4", "arkmail": "1.12.2", "arkbieg": "1.0.21", "arkszept": "4.6.0"}))
+            "treningi": "1.6.7", "truwer": "1.0.4", "arkmail": "1.12.2", "arkbieg": "1.0.21", "arkszept": "4.6.0", "arksylab": "1.0.4"}))
         actions = {p.slug: p.action for p in plan}
         self.assertEqual(actions, {"imperium-cal": "skip", "ishtar-cal": "skip",
                                    "treningi": "skip", "truwer": "publish",
                                    "arkmail": "skip", "arkbieg": "skip",
-                                   "arkszept": "skip"})
+                                   "arkszept": "skip", "arksylab": "skip"})
         truwer = [p for p in plan if p.slug == "truwer"][0]
         self.assertEqual(truwer.version, "1.0.5")
         self.assertEqual(truwer.zip_name, "truwer_1_0_5.zip")
@@ -274,10 +282,10 @@ class TestTreningiPlugin(unittest.TestCase):
     def test_plan_includes_treningi(self):
         plan = P.build_plan(merged_index_doc(), registry_doc({
             "imperium-cal": "1.8.23", "ishtar-cal": "1.8.22",
-            "treningi": "1.6.7", "truwer": "1.0.5", "arkmail": "1.12.2", "arkbieg": "1.0.21", "arkszept": "4.6.0"}))
+            "treningi": "1.6.7", "truwer": "1.0.5", "arkmail": "1.12.2", "arkbieg": "1.0.21", "arkszept": "4.6.0", "arksylab": "1.0.4"}))
         self.assertEqual([p.slug for p in plan],
                          ["imperium-cal", "ishtar-cal", "treningi", "truwer",
-                          "arkmail", "arkbieg", "arkszept"])
+                          "arkmail", "arkbieg", "arkszept", "arksylab"])
 
     def test_treningi_missing_in_registry_means_publish(self):
         plan = P.build_plan(merged_index_doc(), registry_doc({
@@ -307,10 +315,10 @@ class TestArkmailPlugin(unittest.TestCase):
     def test_plan_includes_arkmail_before_arkbieg(self):
         plan = P.build_plan(merged_index_doc(), registry_doc({
             "imperium-cal": "1.8.23", "ishtar-cal": "1.8.22",
-            "treningi": "1.6.7", "truwer": "1.0.5", "arkmail": "1.12.2", "arkbieg": "1.0.21", "arkszept": "4.6.0"}))
+            "treningi": "1.6.7", "truwer": "1.0.5", "arkmail": "1.12.2", "arkbieg": "1.0.21", "arkszept": "4.6.0", "arksylab": "1.0.4"}))
         self.assertEqual([p.slug for p in plan],
                          ["imperium-cal", "ishtar-cal", "treningi", "truwer",
-                          "arkmail", "arkbieg", "arkszept"])
+                          "arkmail", "arkbieg", "arkszept", "arksylab"])
 
     def test_arkmail_missing_in_registry_means_publish(self):
         plan = P.build_plan(merged_index_doc(), registry_doc({
@@ -348,7 +356,7 @@ class TestRun(unittest.TestCase):
     def test_dry_run_reports_and_sends_nothing(self):
         f = make_flow_fetcher({"imperium-cal": "1.8.23", "ishtar-cal": "1.8.22",
                                "treningi": "1.6.7", "truwer": "1.0.4",
-                               "arkmail": "1.12.2", "arkbieg": "1.0.21", "arkszept": "4.6.0"})
+                               "arkmail": "1.12.2", "arkbieg": "1.0.21", "arkszept": "4.6.0", "arksylab": "1.0.4"})
         f.add(P.RAW_ZIP_TEMPLATE.format(zip="truwer_1_0_5.zip"), make_zip("truwer", "1.0.5"))
         rc, out, _ = self.run_script([], {}, f)
         self.assertEqual(rc, 0)
@@ -360,7 +368,7 @@ class TestRun(unittest.TestCase):
     def test_no_new_versions_is_clean_noop(self):
         f = make_flow_fetcher({"imperium-cal": "1.8.23", "ishtar-cal": "1.8.22",
                                "treningi": "1.6.7", "truwer": "1.0.5",
-                               "arkmail": "1.12.2", "arkbieg": "1.0.21", "arkszept": "4.6.0"})
+                               "arkmail": "1.12.2", "arkbieg": "1.0.21", "arkszept": "4.6.0", "arksylab": "1.0.4"})
         rc, out, _ = self.run_script(["--publish"], OIDC_ENV, f)
         self.assertEqual(rc, 0)
         self.assertIn("Brak nowych wersji", out)
@@ -371,7 +379,7 @@ class TestRun(unittest.TestCase):
     def test_publish_blocked_outside_actions(self):
         f = make_flow_fetcher({"imperium-cal": "1.8.23", "ishtar-cal": "1.8.22",
                                "treningi": "1.6.7", "truwer": "1.0.4",
-                               "arkmail": "1.12.2", "arkbieg": "1.0.21", "arkszept": "4.6.0"})
+                               "arkmail": "1.12.2", "arkbieg": "1.0.21", "arkszept": "4.6.0", "arksylab": "1.0.4"})
         f.add(P.RAW_ZIP_TEMPLATE.format(zip="truwer_1_0_5.zip"), make_zip("truwer", "1.0.5"))
         rc, _, err = self.run_script(["--publish"], {}, f)
         self.assertEqual(rc, 1)
@@ -381,7 +389,7 @@ class TestRun(unittest.TestCase):
     def test_full_publish_flow(self):
         f = make_flow_fetcher({"imperium-cal": "1.8.23", "ishtar-cal": "1.8.22",
                                "treningi": "1.6.7", "truwer": "1.0.4",
-                               "arkmail": "1.12.2", "arkbieg": "1.0.21", "arkszept": "4.6.0"})
+                               "arkmail": "1.12.2", "arkbieg": "1.0.21", "arkszept": "4.6.0", "arksylab": "1.0.4"})
         zip_data = make_zip("truwer", "1.0.5")
         f.add(P.RAW_ZIP_TEMPLATE.format(zip="truwer_1_0_5.zip"), zip_data)
         f.add(OIDC_FULL_URL, json.dumps({"value": "tok-123"}))
@@ -403,7 +411,7 @@ class TestRun(unittest.TestCase):
     def test_custom_changelog(self):
         f = make_flow_fetcher({"imperium-cal": "1.8.23", "ishtar-cal": "1.8.22",
                                "treningi": "1.6.7", "truwer": "1.0.4",
-                               "arkmail": "1.12.2", "arkbieg": "1.0.21", "arkszept": "4.6.0"})
+                               "arkmail": "1.12.2", "arkbieg": "1.0.21", "arkszept": "4.6.0", "arksylab": "1.0.4"})
         f.add(P.RAW_ZIP_TEMPLATE.format(zip="truwer_1_0_5.zip"), make_zip("truwer", "1.0.5"))
         f.add(OIDC_FULL_URL, json.dumps({"value": "tok-123"}))
         f.add(P.REGISTRY + "/api/v1/plugins/truwer", json.dumps({"plugin": {"latestVersion": "1.0.5"}}))
@@ -414,7 +422,7 @@ class TestRun(unittest.TestCase):
     def test_guard_failure_aborts_before_any_post(self):
         f = make_flow_fetcher({"imperium-cal": "1.8.23", "ishtar-cal": "1.8.22",
                                "treningi": "1.6.7", "truwer": "1.0.4",
-                               "arkmail": "1.12.2", "arkbieg": "1.0.21", "arkszept": "4.6.0"})
+                               "arkmail": "1.12.2", "arkbieg": "1.0.21", "arkszept": "4.6.0", "arksylab": "1.0.4"})
         f.add(P.RAW_ZIP_TEMPLATE.format(zip="truwer_1_0_5.zip"), make_zip("truwer", "1.0.5", ts_ver="1.0.4"))
         rc, _, err = self.run_script(["--publish"], OIDC_ENV, f)
         self.assertEqual(rc, 1)
@@ -423,7 +431,7 @@ class TestRun(unittest.TestCase):
     def test_registry_verify_after_publish_must_match(self):
         f = make_flow_fetcher({"imperium-cal": "1.8.23", "ishtar-cal": "1.8.22",
                                "treningi": "1.6.7", "truwer": "1.0.4",
-                               "arkmail": "1.12.2", "arkbieg": "1.0.21", "arkszept": "4.6.0"})
+                               "arkmail": "1.12.2", "arkbieg": "1.0.21", "arkszept": "4.6.0", "arksylab": "1.0.4"})
         f.add(P.RAW_ZIP_TEMPLATE.format(zip="truwer_1_0_5.zip"), make_zip("truwer", "1.0.5"))
         f.add(OIDC_FULL_URL, json.dumps({"value": "tok-123"}))
         # katalog po publikacji nadal pokazuje stara wersje -> blad
@@ -440,9 +448,10 @@ class TestRun(unittest.TestCase):
         f.add(P.ARKMAIL_PAGES_INDEX, json.dumps(arkmail_index_doc()))
         f.add(P.ARKBIEG_PAGES_INDEX, json.dumps(arkbieg_index_doc()))
         f.add(P.ARKSZEPT_PAGES_INDEX, json.dumps(arkszept_index_doc()))
+        f.add(P.ARKSYLAB_PAGES_INDEX, json.dumps(arksylab_index_doc()))
         f.add(LIST_URL_ALL, json.dumps(registry_doc({
             "imperium-cal": "1.8.23", "ishtar-cal": "1.8.22",
-            "treningi": "1.6.7", "truwer": "1.0.5", "arkmail": "1.12.2", "arkbieg": "1.0.21", "arkszept": "4.6.0"})))
+            "treningi": "1.6.7", "truwer": "1.0.5", "arkmail": "1.12.2", "arkbieg": "1.0.21", "arkszept": "4.6.0", "arksylab": "1.0.4"})))
         f.add(P.RAW_ZIP_TEMPLATE.format(zip="ishtar_cal_1_8_23.zip"), make_zip("ishtar_cal", "1.8.23"))
         f.add(P.RAW_ZIP_TEMPLATE.format(zip="truwer_1_0_6.zip"), make_zip("truwer", "1.0.6"))
         f.add(OIDC_FULL_URL, json.dumps({"value": "tok-1"}), json.dumps({"value": "tok-2"}))
@@ -511,7 +520,7 @@ class TestArkbiegPlugin(unittest.TestCase):
             "arkbieg": "1.0.21"}))
         self.assertEqual([p.slug for p in plan],
                          ["imperium-cal", "ishtar-cal", "treningi", "truwer",
-                          "arkmail", "arkbieg", "arkszept"])
+                          "arkmail", "arkbieg", "arkszept", "arksylab"])
 
     def test_arkbieg_missing_in_registry_means_publish(self):
         plan = P.build_plan(merged_index_doc(), registry_doc({
@@ -580,14 +589,14 @@ class TestArkszeptPlugin(unittest.TestCase):
         args = P.parse_args(["--plugin", "arkszept"])
         self.assertEqual(args.plugin, "arkszept")
 
-    def test_plan_includes_arkszept_as_last(self):
+    def test_plan_includes_arksylab_as_last(self):
         plan = P.build_plan(merged_index_doc(), registry_doc({
             "imperium-cal": "1.8.23", "ishtar-cal": "1.8.22",
             "treningi": "1.6.7", "truwer": "1.0.5", "arkmail": "1.12.2",
-            "arkbieg": "1.0.21", "arkszept": "4.2.3"}))
+            "arkbieg": "1.0.21", "arkszept": "4.2.3", "arksylab": "1.0.4"}))
         self.assertEqual([p.slug for p in plan],
                          ["imperium-cal", "ishtar-cal", "treningi", "truwer",
-                          "arkmail", "arkbieg", "arkszept"])
+                          "arkmail", "arkbieg", "arkszept", "arksylab"])
 
     def test_arkszept_missing_in_registry_means_publish(self):
         plan = P.build_plan(merged_index_doc(), registry_doc({
@@ -619,7 +628,7 @@ class TestArkszeptPlugin(unittest.TestCase):
         f = FakeFetcher()
         f.add(P.ARKSZEPT_PAGES_INDEX, json.dumps(arkszept_index_doc()))
         f.add(P.REGISTRY + "/api/v1/plugins?slugs=arkszept",
-              json.dumps(registry_doc({"arkszept": "4.6.0"})))
+              json.dumps(registry_doc({"arkszept": "4.6.0", "arksylab": "1.0.4"})))
         rc, out, _ = self._run(["--plugin", "arkszept"], {}, f)
         self.assertEqual(rc, 0)
         urls = [u for u, _ in f.gets]
@@ -639,6 +648,59 @@ class TestArkszeptPlugin(unittest.TestCase):
         self.assertIn("DRY-RUN", out)
         self.assertIn("arkszept: nasza 4.6.0 / katalog - -> publish (brak wpisu w katalogu)", out)
         self.assertEqual(f.posts, [])
+
+
+
+# ---------------------------------------------------------------------------
+# Plugin arksylab (8. plugin w wydawcy; osobne repo i Pages, zip jako asset Release)
+# ---------------------------------------------------------------------------
+
+class TestArksylabPlugin(unittest.TestCase):
+    def test_arksylab_in_publish_plugins_list(self):
+        self.assertIn(("arksylab", "arksylab"), P.PLUGINS)
+
+    def test_arksylab_in_verify_plugins_list(self):
+        from scripts import verify as V
+        self.assertIn(("arksylab", "arksylab"), V.PLUGINS)
+
+    def test_parse_args_accepts_arksylab(self):
+        args = P.parse_args(["--plugin", "arksylab"])
+        self.assertEqual(args.plugin, "arksylab")
+
+    def test_arksylab_plan_last_and_missing_in_registry_publishes(self):
+        doc = {"plugins": [
+            {"name": name, "zip": f"{name}_9_9_9.zip", "file": f"{name}.js"}
+            for name, _ in P.PLUGINS
+        ]}
+        plan = P.build_plan(doc, registry_doc({}))
+        self.assertEqual([p.slug for p in plan][-1], "arksylab")
+        self.assertEqual(plan[-1].action, "publish")
+        self.assertEqual(plan[-1].zip_name, "arksylab_9_9_9.zip")
+
+    def test_arksylab_urls_use_own_pages_and_release_asset_zip(self):
+        self.assertEqual(P.index_url_for("arksylab"), P.ARKSYLAB_PAGES_INDEX)
+        self.assertEqual(
+            P.zip_url("arksylab", "arksylab_1_0_4.zip", "1.0.4"),
+            "https://github.com/Isithunzi000/arkadia-dargoth-arksylab"
+            "/releases/download/v1.0.4/arksylab_1_0_4.zip")
+
+    def test_dry_run_arksylab_selected_fetches_only_own_index_and_no_posts(self):
+        f = FakeFetcher()
+        f.add(P.ARKSYLAB_PAGES_INDEX, json.dumps({
+            "plugins": [{"name": "arksylab", "zip": "arksylab_1_0_4.zip", "file": "arksylab.js"}]}))
+        f.add(P.REGISTRY + "/api/v1/plugins?slugs=arksylab", json.dumps(registry_doc({})))
+        f.add("https://github.com/Isithunzi000/arkadia-dargoth-arksylab"
+              "/releases/download/v1.0.4/arksylab_1_0_4.zip",
+              make_zip("arksylab", "1.0.4"))
+        out, err = io.StringIO(), io.StringIO()
+        rc = P.run(["--plugin", "arksylab"], {}, f, out, err)
+        self.assertEqual(rc, 0, err.getvalue())
+        self.assertIn("arksylab: nasza 1.0.4 / katalog - -> publish (brak wpisu w katalogu)", out.getvalue())
+        self.assertIn("guard OK: arksylab_1_0_4.zip (wersja 1.0.4)", out.getvalue())
+        self.assertIn("DRY-RUN", out.getvalue())
+        self.assertEqual(f.posts, [])
+        urls = [u for u, _ in f.gets]
+        self.assertNotIn(P.PAGES_INDEX, urls)
 
 
 if __name__ == "__main__":

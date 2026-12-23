@@ -652,7 +652,7 @@ class TestArkszeptPlugin(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# Plugin arksylab (8. plugin w wydawcy; osobne repo i Pages, zip jako asset Release)
+# Plugin arksylab (osobne repo i Pages; paczka katalogowa w releases/ repo, gracz pobiera arksylab.zip)
 # ---------------------------------------------------------------------------
 
 class TestArksylabPlugin(unittest.TestCase):
@@ -677,21 +677,24 @@ class TestArksylabPlugin(unittest.TestCase):
         self.assertEqual(plan[-1].action, "publish")
         self.assertEqual(plan[-1].zip_name, "arksylab_9_9_9.zip")
 
-    def test_arksylab_urls_use_own_pages_and_release_asset_zip(self):
+    def test_arksylab_urls_use_own_pages_and_raw_repo_zip(self):
         self.assertEqual(P.index_url_for("arksylab"), P.ARKSYLAB_PAGES_INDEX)
+        url = P.zip_url("arksylab", "arksylab_1_0_4.zip", "1.0.4")
         self.assertEqual(
-            P.zip_url("arksylab", "arksylab_1_0_4.zip", "1.0.4"),
-            "https://github.com/Isithunzi000/arkadia-dargoth-arksylab"
-            "/releases/download/v1.0.4/arksylab_1_0_4.zip")
+            url,
+            "https://raw.githubusercontent.com/Isithunzi000/arkadia-dargoth-arksylab"
+            "/main/releases/arksylab_1_0_4.zip")
+        self.assertNotIn("releases/download", url,
+                         "paczka katalogowa nie pochodzi z assetow Release (tam jest tylko arksylab.zip)")
 
     def test_dry_run_arksylab_selected_fetches_only_own_index_and_no_posts(self):
         f = FakeFetcher()
         f.add(P.ARKSYLAB_PAGES_INDEX, json.dumps({
             "plugins": [{"name": "arksylab", "zip": "arksylab_1_0_4.zip", "file": "arksylab.js"}]}))
         f.add(P.REGISTRY + "/api/v1/plugins?slugs=arksylab", json.dumps(registry_doc({})))
-        f.add("https://github.com/Isithunzi000/arkadia-dargoth-arksylab"
-              "/releases/download/v1.0.4/arksylab_1_0_4.zip",
-              make_zip("arksylab", "1.0.4"))
+        raw_zip_url = ("https://raw.githubusercontent.com/Isithunzi000/arkadia-dargoth-arksylab"
+                       "/main/releases/arksylab_1_0_4.zip")
+        f.add(raw_zip_url, make_zip("arksylab", "1.0.4"))
         out, err = io.StringIO(), io.StringIO()
         rc = P.run(["--plugin", "arksylab"], {}, f, out, err)
         self.assertEqual(rc, 0, err.getvalue())
@@ -701,6 +704,16 @@ class TestArksylabPlugin(unittest.TestCase):
         self.assertEqual(f.posts, [])
         urls = [u for u, _ in f.gets]
         self.assertNotIn(P.PAGES_INDEX, urls)
+        self.assertIn(raw_zip_url, urls)
+        self.assertFalse(any("releases/download" in u and "arksylab" in u for u in urls))
+
+    def test_arksylab_versioned_index_zip_matches_plan_version_1_0_10(self):
+        doc = {"plugins": [{"name": "arksylab", "zip": "arksylab_1_0_10.zip", "file": "arksylab.js"}]}
+        plan = P.build_plan(doc, registry_doc({}), {"arksylab"})
+        self.assertEqual(len(plan), 1)
+        self.assertEqual(plan[0].version, "1.0.10")
+        self.assertEqual(plan[0].zip_name, "arksylab_1_0_10.zip")
+        self.assertEqual(plan[0].action, "publish")
 
 
 if __name__ == "__main__":

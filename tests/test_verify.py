@@ -355,7 +355,7 @@ class TestFlow(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# Plugin arksylab (8. plugin; osobne repo i Pages, zip jako asset Release)
+# Plugin arksylab (osobne repo i Pages; zip katalogowy z raw releases/ wlasnego repo)
 # ---------------------------------------------------------------------------
 
 ARKSYLAB_TS = 'const PLUGIN_VERSION = "1.0.4";\nexport async function init(api) {}\n'
@@ -393,8 +393,8 @@ class TestArksylabVerify(unittest.TestCase):
     def test_arksylab_urls(self):
         self.assertEqual(
             V.zip_url("arksylab", "arksylab_1_0_4.zip", "1.0.4"),
-            "https://github.com/Isithunzi000/arkadia-dargoth-arksylab"
-            "/releases/download/v1.0.4/arksylab_1_0_4.zip")
+            "https://raw.githubusercontent.com/Isithunzi000/arkadia-dargoth-arksylab"
+            "/main/releases/arksylab_1_0_4.zip")
         self.assertEqual(
             V.bundle_url("arksylab"),
             "https://isithunzi000.github.io/arkadia-dargoth-arksylab/arksylab.js")

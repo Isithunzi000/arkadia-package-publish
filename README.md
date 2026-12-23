@@ -2,7 +2,7 @@
 
 Automatyczna publikacja pluginów Dargoth do katalogu [Dargoth Client Plugins](https://arkadia-package-repository.vercel.app) z użyciem GitHub Actions OIDC (trusted publisher).
 
-Obsługiwane pluginy (źródła i release'y: [arkadia-dargoth-plugins](https://github.com/Isithunzi000/arkadia-dargoth-plugins); ArkMail: [arkadia-dargoth-arkmail](https://github.com/Isithunzi000/arkadia-dargoth-arkmail); ArkBieg: [arkadia-dargoth-arkbieg](https://github.com/Isithunzi000/arkadia-dargoth-arkbieg); ArkSylab: [arkadia-dargoth-arksylab](https://github.com/Isithunzi000/arkadia-dargoth-arksylab)):
+Obsługiwane pluginy (źródła i release'y: [arkadia-dargoth-plugins](https://github.com/Isithunzi000/arkadia-dargoth-plugins); ArkMail: [arkadia-dargoth-arkmail](https://github.com/Isithunzi000/arkadia-dargoth-arkmail); ArkBieg: [arkadia-dargoth-arkbieg](https://github.com/Isithunzi000/arkadia-dargoth-arkbieg); ArkSzept: [arkadia-dargoth-arkszept](https://github.com/Isithunzi000/arkadia-dargoth-arkszept); ArkSylab: [arkadia-dargoth-arksylab](https://github.com/Isithunzi000/arkadia-dargoth-arksylab)):
 
 | Plugin | Slug w katalogu |
 |---|---|
@@ -12,11 +12,12 @@ Obsługiwane pluginy (źródła i release'y: [arkadia-dargoth-plugins](https://g
 | Truwer | `truwer` |
 | ArkMail | `arkmail` |
 | ArkBieg | `arkbieg` |
+| ArkSzept | `arkszept` |
 | ArkSylab | `arksylab` |
 
 ## Jak to działa
 
-1. Workflow pobiera `index.json` z GitHub Pages repo z pluginami (źródło prawdy o wydanych wersjach). ArkMail, ArkBieg i ArkSylab mają własne Pages i własne `index.json` w swoich repo — dla nich zip pochodzi z assetów GitHub Release (`releases/download/vX.Y.Z/...`), a nie z katalogu `releases/` repo plugins.
+1. Workflow pobiera `index.json` z GitHub Pages repo z pluginami (źródło prawdy o wydanych wersjach; pole `zip` w `index.json` to wersjonowana nazwa paczki `nazwa_X_Y_Z.zip`). Źródło pobrania paczki (`zip_url`) zależy od pluginu: ArkMail i ArkBieg biorą zip z assetu GitHub Release (`releases/download/vX.Y.Z/...`); ArkSzept i ArkSylab biorą wersjonowany zip katalogowy z katalogu `releases/` własnego repo przez adres `raw.githubusercontent.com` (`main/releases/{zip}`); pozostałe pluginy z katalogu `releases/` repozytorium `arkadia-dargoth-plugins`. Dla ArkSylaba paczka do pobrania dla gracza zostaje przy tym jednym plikiem `arksylab.zip` na GitHub Release i na Pages — wydawca katalogu jej nie używa i jej nie rusza.
 2. Porównuje wersje z publicznym API katalogu (`/api/v1/plugins`).
 3. Publikuje wyłącznie wersje **ściśle nowsze** — powtórne uruchomienie bez nowego release'u jest no-op.
 4. Przed wysyłką guard wersji: wersja z nazwy zipa == `PLUGIN_VERSION` w `index.ts` == `metadata.version` w `plugin.json`.

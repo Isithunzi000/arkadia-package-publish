@@ -77,11 +77,12 @@ ARKSZEPT_RAW_ZIP_TEMPLATE = (
 )
 ARKSZEPT_BUNDLE = "https://isithunzi000.github.io/arkadia-dargoth-arkszept/arkszept.js"
 
-# ArkSylab jak ArkBieg: osobne repo i osobne Pages, zip jako asset Release.
+# ArkSylab jak ArkSzept: osobne repo i osobne Pages; paczka katalogowa w releases/
+# wlasnego repo (raw URL), a arksylab.zip dla gracza zostaje assetem Release i na Pages.
 ARKSYLAB_PAGES_INDEX = "https://isithunzi000.github.io/arkadia-dargoth-arksylab/index.json"
-ARKSYLAB_ZIP_TEMPLATE = (
-    "https://github.com/Isithunzi000/arkadia-dargoth-arksylab"
-    "/releases/download/v{version}/{zip}"
+ARKSYLAB_RAW_ZIP_TEMPLATE = (
+    "https://raw.githubusercontent.com/Isithunzi000/arkadia-dargoth-arksylab"
+    "/main/releases/{zip}"
 )
 ARKSYLAB_BUNDLE = "https://isithunzi000.github.io/arkadia-dargoth-arksylab/arksylab.js"
 
@@ -122,7 +123,7 @@ def index_url_for(slug):
 
 
 def zip_url(name, zip_name, version):
-    """Publiczny URL zipa wydania; arkmail i arkbieg z assetow GitHub Release."""
+    """Publiczny URL zipa wydania: arkmail/arkbieg z Release, arkszept/arksylab z raw releases/ repo."""
     if name == "arkmail":
         return ARKMAIL_ZIP_TEMPLATE.format(version=version, zip=zip_name)
     if name == "arkbieg":
@@ -130,7 +131,7 @@ def zip_url(name, zip_name, version):
     if name == "arkszept":
         return ARKSZEPT_RAW_ZIP_TEMPLATE.format(zip=zip_name)
     if name == "arksylab":
-        return ARKSYLAB_ZIP_TEMPLATE.format(version=version, zip=zip_name)
+        return ARKSYLAB_RAW_ZIP_TEMPLATE.format(zip=zip_name)
     return RAW_ZIP_TEMPLATE.format(zip=zip_name)
 
 
